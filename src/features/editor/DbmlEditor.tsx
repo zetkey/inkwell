@@ -8,15 +8,26 @@ import {
   MiniMap,
   type NodeChange,
   ReactFlow,
+  type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Segmented } from "@/components/ui/segmented";
+import { autoLayoutDiagram } from "@/features/dbml/layout";
 import { parseDbmlToDiagram } from "@/features/dbml/parse";
 import { relationshipTypeError } from "@/features/dbml/relationship";
 import { hashText } from "@/features/dbml/serialize";
+import { DBML_TEMPLATES, type DbmlTemplate } from "@/features/dbml/templates";
 import type { DbmlDiagramTable } from "@/features/dbml/types";
 import { type DbmlFileBlob, emptyDbmlBlob } from "@/features/dbml/types";
 import type { FileBlob, LoadedFile } from "@/lib/api/client";
@@ -91,6 +102,8 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
   const pasteCountRef = useRef(0);
   const pastRef = useRef<DbmlFileBlob[]>([]);
   const futureRef = useRef<DbmlFileBlob[]>([]);
+  const flowRef = useRef<ReactFlowInstance<DbmlTableNodeType, Edge> | null>(null);
+  const [pendingTemplate, setPendingTemplate] = useState<DbmlTemplate | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
   const sourceErrorRef = useRef<string | null>(null);
   const sourcePendingRef = useRef(false);
@@ -516,6 +529,57 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
     setSelectedRelationshipIds([]);
   }, [commitDiagram]);
 
+  const fitDiagram = useCallback(() => {
+    window.setTimeout(() => {
+      void flowRef.current?.fitView({ padding: 0.2 });
+    }, 60);
+  }, []);
+
+  const handleAutoLayout = useCallback(() => {
+    if (readOnly) return;
+    if (sourcePendingRef.current && !parseSourceSync(sourceDraftRef.current)) {
+      toast.error("Fix the DBML source before auto layout");
+      return;
+    }
+    const next = autoLayoutDiagram(diagramRef.current);
+    if (next === diagramRef.current) return;
+    commitDiagram(next);
+    fitDiagram();
+  }, [commitDiagram, fitDiagram, parseSourceSync, readOnly]);
+
+  const applyTemplate = useCallback(
+    (template: DbmlTemplate) => {
+      try {
+        const parsed = parseDbmlToDiagram(template.source);
+        const blob: DbmlFileBlob = {
+          kind: "dbml",
+          format: "dbml-diagram-v1",
+          ...parsed,
+        };
+        commitDiagram(autoLayoutDiagram(blob));
+        clearSelection();
+        fitDiagram();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Template is invalid");
+      }
+    },
+    [clearSelection, commitDiagram, fitDiagram],
+  );
+
+  const requestTemplate = useCallback(
+    (template: DbmlTemplate) => {
+      if (readOnly) return;
+      const current = diagramRef.current;
+      const isEmpty =
+        current.tables.length === 0 &&
+        current.relationships.length === 0 &&
+        current.enums.length === 0;
+      if (isEmpty) applyTemplate(template);
+      else setPendingTemplate(template);
+    },
+    [applyTemplate, readOnly],
+  );
+
   const hotkeysRef = useRef({
     mode,
     effMode,
@@ -664,9 +728,39 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
             ]}
           />
           {!readOnly && effMode !== "dbml" ? (
-            <Button size="sm" variant="outline" onClick={handleAddTable}>
-              Add table
-            </Button>
+            <>
+              <Button size="sm" variant="outline" onClick={handleAddTable}>
+                Add table
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleAutoLayout}
+                disabled={diagram.tables.length === 0}
+              >
+                Auto layout
+              </Button>
+            </>
+          ) : null}
+          {!readOnly ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button size="sm" variant="outline" aria-label="Insert template" />}
+              >
+                Templates
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-60">
+                <DropdownMenuLabel>Start from a template</DropdownMenuLabel>
+                {DBML_TEMPLATES.map((template) => (
+                  <DropdownMenuItem key={template.id} onClick={() => requestTemplate(template)}>
+                    <div className="flex flex-col gap-0.5">
+                      <span>{template.name}</span>
+                      <span className="text-xs text-muted-foreground">{template.description}</span>
+                    </div>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
         </div>
       ),
@@ -683,8 +777,11 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
       mode,
       effMode,
       wide,
+      diagram.tables.length,
       handleModeChange,
       handleAddTable,
+      handleAutoLayout,
+      requestTemplate,
     ],
   );
 
@@ -698,7 +795,7 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
         readOnly={readOnly}
         dark={resolved === "dark"}
         fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-        language="text"
+        language="dbml"
         ariaLabel="DBML source editor"
       />
     </div>
@@ -714,6 +811,9 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
           onNodesChange={onNodesChange}
           onNodeDragStop={onNodeDragStop}
           onConnect={onConnect}
+          onInit={(instance) => {
+            flowRef.current = instance;
+          }}
           onSelectionChange={onSelectionChange}
           onNodeClick={(_, node) => {
             setSelectedTableId(node.id);
@@ -800,6 +900,20 @@ export default function DbmlEditor({ loaded, save, onConflict, renderHeader }: D
         onOpenChange={leave.onOpenChange}
         onDiscard={leave.discard}
         onSaveAndLeave={() => void leave.saveAndLeave()}
+      />
+      <ConfirmDialog
+        open={pendingTemplate !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingTemplate(null);
+        }}
+        title={`Use the ${pendingTemplate?.name ?? ""} template?`}
+        description="This replaces the current tables, relationships and DBML source. You can undo the change afterward."
+        confirmLabel="Use template"
+        onConfirm={() => {
+          const template = pendingTemplate;
+          setPendingTemplate(null);
+          if (template) applyTemplate(template);
+        }}
       />
     </div>
   );

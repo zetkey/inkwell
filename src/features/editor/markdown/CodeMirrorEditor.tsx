@@ -22,6 +22,8 @@ import {
 import { tags } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 
+import { dbmlLanguage } from "@/features/editor/dbml/dbmlLanguage";
+
 interface CodeMirrorEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -29,7 +31,7 @@ interface CodeMirrorEditorProps {
   dark: boolean;
   fontFamily: string;
   /** Syntax mode. Defaults to Markdown. */
-  language?: "markdown" | "html" | "text";
+  language?: "markdown" | "html" | "dbml" | "text";
   /** Accessible name of the text area. */
   ariaLabel?: string;
   /**
@@ -108,11 +110,13 @@ function markdownHighlightStyle(dark: boolean) {
     { tag: [tags.number, tags.bool, tags.null], color: palette.number },
     { tag: [tags.string, tags.regexp], color: palette.code },
     { tag: tags.comment, color: palette.syntax, fontStyle: "italic" },
+    { tag: tags.operator, color: palette.accent },
+    { tag: [tags.variableName, tags.propertyName], color: palette.url },
     // HTML / CSS / JS (single-file HTML artifacts)
     { tag: [tags.tagName, tags.angleBracket], color: palette.keyword },
     { tag: tags.attributeName, color: palette.number },
     { tag: tags.attributeValue, color: palette.code },
-    { tag: [tags.propertyName, tags.function(tags.variableName)], color: palette.url },
+    { tag: tags.function(tags.variableName), color: palette.url },
   ]);
 }
 
@@ -243,15 +247,19 @@ export function CodeMirrorEditor({
             mountConfig.ariaLabel ??
             (mountConfig.language === "html"
               ? "HTML source editor"
-              : mountConfig.language === "text"
-                ? "File contents"
-                : "Markdown source editor"),
+              : mountConfig.language === "dbml"
+                ? "DBML source editor"
+                : mountConfig.language === "text"
+                  ? "File contents"
+                  : "Markdown source editor"),
         }),
         ...(mountConfig.language === "html"
           ? [html({ autoCloseTags: mountConfig.autoCloseTags })]
-          : mountConfig.language === "text"
-            ? []
-            : [markdown()]),
+          : mountConfig.language === "dbml"
+            ? [dbmlLanguage]
+            : mountConfig.language === "text"
+              ? []
+              : [markdown()]),
         keymap.of([
           ...closeBracketsKeymap,
           ...defaultKeymap,
@@ -322,7 +330,12 @@ export function CodeMirrorEditor({
       ref={hostRef}
       className={variant === "writing" ? "markdown-source-surface" : "h-full min-h-0"}
       aria-label={
-        ariaLabel ?? (language === "html" ? "HTML source editor" : "Markdown source editor")
+        ariaLabel ??
+        (language === "html"
+          ? "HTML source editor"
+          : language === "dbml"
+            ? "DBML source editor"
+            : "Markdown source editor")
       }
     />
   );

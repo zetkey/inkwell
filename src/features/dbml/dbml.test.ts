@@ -9,9 +9,11 @@ import {
   updateRelationship,
   updateTable,
 } from "@/features/editor/dbml/mutations";
+import { autoLayoutDiagram } from "./layout";
 import { parseDbmlToDiagram } from "./parse";
 import { areDbmlTypesCompatible } from "./relationship";
 import { serializeDbml, tableKey } from "./serialize";
+import { DBML_TEMPLATES } from "./templates";
 import { emptyDbmlBlob } from "./types";
 
 const SAMPLE = `Table users {
@@ -196,5 +198,58 @@ describe("dbml mutations", () => {
     const moved = moveTable(base, "users", 10.6, -3.2);
     expect(moved.tables.find((t) => t.id === "users")).toMatchObject({ x: 11, y: -3 });
     expect(tableKey({ schema: "analytics", name: "events" })).toBe("analytics.events");
+  });
+});
+
+describe("auto layout and templates", () => {
+  it("lays out connected tables by relationship layers", () => {
+    const base = { ...emptyDbmlBlob(), ...parseDbmlToDiagram(SAMPLE) };
+    const moved = {
+      ...base,
+      tables: base.tables.map((t) => ({ ...t, x: 9999, y: 9999 })),
+    };
+    const laidOut = autoLayoutDiagram(moved);
+    const users = laidOut.tables.find((t) => t.id === "users");
+    const posts = laidOut.tables.find((t) => t.id === "posts");
+    const events = laidOut.tables.find((t) => t.id === "analytics.events");
+    expect(users).toBeDefined();
+    expect(posts).toBeDefined();
+    expect(events).toBeDefined();
+    if (!users || !posts || !events) throw new Error("missing table");
+    expect(posts.x).toBeGreaterThan(users.x);
+    expect(users.x).not.toBe(9999);
+    expect(events.x).toBe(0);
+  });
+
+  it("lays out unconnected tables in a grid and is idempotent", () => {
+    const base = { ...emptyDbmlBlob(), ...parseDbmlToDiagram(SAMPLE) };
+    const withoutRefs = { ...base, relationships: [] };
+    const laidOut = autoLayoutDiagram(withoutRefs);
+    const first = autoLayoutDiagram(laidOut);
+    expect(first).toBe(laidOut);
+    expect(new Set(laidOut.tables.map((t) => `${t.x},${t.y}`)).size).toBe(laidOut.tables.length);
+  });
+
+  it("ships valid starter templates with compatible relationships", () => {
+    expect(DBML_TEMPLATES.length).toBeGreaterThan(0);
+    for (const template of DBML_TEMPLATES) {
+      const parsed = parseDbmlToDiagram(template.source);
+      expect(parsed.tables.length).toBeGreaterThan(0);
+      expect(parsed.relationships.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("tokenizes DBML syntax for highlighting", async () => {
+    const { tokenizeDbmlLine } = await import("@/features/editor/dbml/dbmlLanguage");
+    const { tokens } = tokenizeDbmlLine(`Table "users" { // note`);
+    expect(tokens.filter((t) => t.type !== null)).toEqual([
+      { text: "Table", type: "keyword" },
+      { text: '"users"', type: "variableName" },
+      { text: "{", type: "punctuation" },
+      { text: "// note", type: "comment" },
+    ]);
+    const num = tokenizeDbmlLine("  id integer [pk, default: 42]").tokens;
+    expect(num.find((t) => t.text === "integer")).toEqual({ text: "integer", type: "typeName" });
+    expect(num.find((t) => t.text === "42")).toEqual({ text: "42", type: "number" });
   });
 });
