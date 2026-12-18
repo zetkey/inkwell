@@ -85,6 +85,8 @@ const KIND_WORDS: Record<string, { kind: string; label: string }> = {
   boards: { kind: "excalidraw", label: "Boards" },
   diagram: { kind: "drawio", label: "Diagrams" },
   diagrams: { kind: "drawio", label: "Diagrams" },
+  dbml: { kind: "dbml", label: "DBML" },
+  dbmls: { kind: "dbml", label: "DBML" },
   site: { kind: "static-site", label: "Sites" },
   sites: { kind: "static-site", label: "Sites" },
   file: { kind: "file", label: "Files" },

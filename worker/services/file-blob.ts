@@ -20,6 +20,7 @@ import {
   type FileKind,
   type FileMeta,
   type FileRow,
+  isDbmlBlob,
   isDrawioBlob,
   isStaticSiteBlob,
   type NotesFileBlob,
@@ -67,6 +68,15 @@ export function seedManifestForKind(kind: FileKind, name: string): FileBlob {
       return { elements: [], appState: { name }, files: {} };
     case "notes":
       return { kind: "notes", format: "markdown-v1", source: "" };
+    case "dbml":
+      return {
+        kind: "dbml",
+        format: "dbml-diagram-v1",
+        tables: [],
+        relationships: [],
+        enums: [],
+        source: "",
+      };
     case "static-site":
       // The canonical seed manifest (with one asset entry) is built
       // by `writeSeedSite`; this sentinel keeps the function pure.
@@ -118,6 +128,8 @@ export function validateBlobForKind(kind: FileKind, parsed: FileBlob): string | 
       // directly (e.g. round-trip symmetry tests).
       if (!isStaticSiteBlob(parsed)) return "static-site blob shape invalid";
       return validateManifest(parsed as StaticSiteFileBlob);
+    case "dbml":
+      return isDbmlBlob(parsed) ? null : "DBML blob shape invalid";
     case "file":
       // Uploaded files hold arbitrary binary bytes and have no JSON blob
       // to validate. `putFileBlob` refuses them before this runs, so

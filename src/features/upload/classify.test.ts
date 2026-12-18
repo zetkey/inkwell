@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   classifyName,
   isJunkPath,
+  MAX_BLOB_UPLOAD_BYTES,
   MAX_RAW_FILE_BYTES,
   MAX_SITE_TOTAL_BYTES,
   MAX_UPLOAD_BYTES,
@@ -25,6 +26,7 @@ describe("classifyName", () => {
     ["net.drawio", "drawio", undefined],
     ["net.drawio.xml", "drawio", "drawio-xml"],
     ["net.xml", "drawio", "drawio-xml"],
+    ["schema.dbml", "dbml", undefined],
     ["notes.md", "notes", undefined],
     ["notes.markdown", "notes", undefined],
     ["notes.txt", "notes", undefined],
@@ -86,6 +88,12 @@ describe("planEntries", () => {
       ["file", "noext", null],
       ["file", "deck.pdf", null],
     ]);
+  });
+
+  it("falls back to a generic file for DBML over the blob cap", () => {
+    const [job] = planEntries([entry("schema.dbml", "x", MAX_BLOB_UPLOAD_BYTES + 1)]);
+    expect(job.kind).toBe("file");
+    expect(job.name).toBe("schema.dbml");
   });
 
   it("keeps oversize convertible files as generic files, up to the raw limit", () => {

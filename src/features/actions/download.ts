@@ -11,6 +11,7 @@ const EXT: Record<FileKind, string> = {
   drawio: ".drawio",
   notes: ".md",
   "static-site": ".zip",
+  dbml: ".dbml",
   file: "",
 };
 

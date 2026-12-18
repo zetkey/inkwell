@@ -12,11 +12,13 @@ export function SplitDivider({
   value,
   onChange,
   containerRef,
+  ariaLabel = "Resize code and preview panes",
 }: {
   value: number;
   onChange: (pct: number) => void;
   /** Element whose width the percentage refers to (left + right panes). */
   containerRef: RefObject<HTMLElement | null>;
+  ariaLabel?: string;
 }) {
   const [dragging, setDragging] = useState(false);
 
@@ -33,7 +35,7 @@ export function SplitDivider({
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize code and preview panes"
+      aria-label={ariaLabel}
       aria-valuemin={SPLIT_MIN}
       aria-valuemax={SPLIT_MAX}
       aria-valuenow={Math.round(value)}

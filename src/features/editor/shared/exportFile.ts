@@ -4,7 +4,7 @@
 /** Strip characters that are illegal in filenames and any known editor extension. */
 export function exportBaseName(name: string): string {
   const cleaned = name
-    .replace(/\.(excalidraw|drawio|md|markdown|txt|html?|zip|png|svg|pdf)$/i, "")
+    .replace(/\.(excalidraw|drawio|dbml|md|markdown|txt|html?|zip|png|svg|pdf)$/i, "")
     .replace(/[\\/:*?"<>|]+/g, "_")
     .trim();
   return cleaned || "untitled";

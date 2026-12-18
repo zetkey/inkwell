@@ -8,7 +8,7 @@
 
 import { zipSync } from "fflate";
 import type { ExcalidrawFileBlob, FileBlob, FileKind, FileRow } from "../types";
-import { isDrawioBlob, isStaticSiteBlob } from "../types";
+import { isDbmlBlob, isDrawioBlob, isStaticSiteBlob } from "../types";
 import { r2FileKey, r2StaticSiteAssetKey } from "./keys";
 import { assertNever } from "./util";
 
@@ -154,6 +154,12 @@ export async function streamFileResponse(
       headers["content-type"] = "application/xml; charset=utf-8";
       return new Response(parsed.xml, { headers });
     }
+    if (row.kind === "dbml") {
+      const parsed = await parseStoredFileBlob(obj);
+      if (!parsed || !isDbmlBlob(parsed)) return errorResponse(500, "invalid DBML blob");
+      headers["content-type"] = "text/plain; charset=utf-8";
+      return new Response(parsed.source, { headers });
+    }
     if (row.kind === "static-site") {
       // Re-package the site's R2 assets into a single ZIP. The
       // manifest lists every asset path, so we fan-out R2 reads and
@@ -242,12 +248,14 @@ function safeFilename(name: string): string {
   return base.slice(0, 80);
 }
 
-function downloadExtensionForKind(kind: FileKind): "excalidraw" | "drawio" | "zip" {
+function downloadExtensionForKind(kind: FileKind): "excalidraw" | "drawio" | "dbml" | "zip" {
   switch (kind) {
     case "drawio":
       return "drawio";
     case "excalidraw":
       return "excalidraw";
+    case "dbml":
+      return "dbml";
     case "notes":
       // Notes downloads are handled above because the extension depends
       // on whether the stored blob is canonical Markdown or legacy JSON.

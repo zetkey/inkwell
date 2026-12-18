@@ -148,7 +148,7 @@ export const files = sqliteTable(
       onDelete: "set null",
     }),
     name: text("name").notNull().default("Untitled"),
-    kind: text("kind", { enum: ["excalidraw", "drawio", "notes", "static-site", "file"] })
+    kind: text("kind", { enum: ["excalidraw", "drawio", "notes", "static-site", "dbml", "file"] })
       .notNull()
       .default("excalidraw"),
     version: integer("version").notNull().default(1),

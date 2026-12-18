@@ -25,6 +25,7 @@ export const QUICK_CREATE_OPTIONS: Option[] = [
   { id: "notes", kind: "notes", label: "Note", hint: "Markdown" },
   { id: "excalidraw", kind: "excalidraw", label: "Whiteboard", hint: "Excalidraw" },
   { id: "drawio", kind: "drawio", label: "Diagram", hint: "draw.io" },
+  { id: "dbml", kind: "dbml", label: "DBML diagram", hint: "Database schema" },
   { id: "static-site", kind: "static-site", label: "HTML site", hint: "Static page" },
   { id: "upload", label: "Upload", hint: "Any file" },
 ];
@@ -77,7 +78,7 @@ export function QuickCreate({
       className={cn(
         compact
           ? "flex flex-wrap gap-2"
-          : "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 [&>:last-child:nth-child(odd)]:max-sm:col-span-2",
+          : "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6 [&>:last-child:nth-child(odd)]:max-sm:col-span-2",
         className,
       )}
     >

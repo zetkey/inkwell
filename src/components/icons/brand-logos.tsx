@@ -184,6 +184,82 @@ const STATIC_SITE_BG = "#EEF2FF"; // indigo-50
 const STATIC_SITE_INK = "#4338CA"; // indigo-700
 const STATIC_SITE_DOT = "#94A3B8"; // slate-400
 
+const DBML_BG = "#ECFDF5";
+const DBML_INK = "#047857";
+const DBML_ACCENT = "#34D399";
+
+/** DBML diagram brand mark (database cylinder + table-grid chip). */
+export function DbmlLogo({
+  variant = "mark",
+  className,
+}: {
+  variant?: BrandLogoVariant;
+  className?: string;
+}) {
+  if (variant === "full") {
+    return (
+      <svg
+        viewBox="0 0 500 500"
+        xmlns="http://www.w3.org/2000/svg"
+        className={cn("size-full", className)}
+        aria-hidden
+      >
+        <title>DBML diagram</title>
+        <rect x="0" y="0" width="500" height="500" rx="110" fill={DBML_BG} />
+        <ellipse
+          cx="250"
+          cy="140"
+          rx="120"
+          ry="42"
+          fill="white"
+          stroke={DBML_INK}
+          strokeWidth="16"
+        />
+        <path
+          d="M130 140v90c0 23 54 42 120 42s120-19 120-42v-90"
+          fill="white"
+          stroke={DBML_INK}
+          strokeWidth="16"
+        />
+        <path
+          d="M130 230v90c0 23 54 42 120 42s120-19 120-42v-90"
+          fill="white"
+          stroke={DBML_INK}
+          strokeWidth="16"
+        />
+        <rect x="300" y="300" width="130" height="110" rx="18" fill={DBML_ACCENT} />
+        <rect x="322" y="326" width="86" height="12" rx="6" fill="white" />
+        <rect x="322" y="354" width="60" height="12" rx="6" fill="white" />
+        <rect x="322" y="382" width="72" height="12" rx="6" fill="white" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 500 500"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("size-3.5", className)}
+      aria-hidden
+    >
+      <title>DBML diagram</title>
+      <ellipse cx="210" cy="130" rx="130" ry="46" fill="none" stroke={DBML_INK} strokeWidth="30" />
+      <path
+        d="M80 130v110c0 25 58 46 130 46s130-21 130-46V130"
+        fill="none"
+        stroke={DBML_INK}
+        strokeWidth="30"
+      />
+      <path
+        d="M80 240v110c0 25 58 46 130 46s130-21 130-46V240"
+        fill="none"
+        stroke={DBML_INK}
+        strokeWidth="30"
+      />
+      <rect x="320" y="330" width="130" height="100" rx="20" fill={DBML_ACCENT} />
+    </svg>
+  );
+}
+
 /** Static-site brand mark (used for `kind === "static-site"` files). */
 export function StaticSiteLogo({
   variant = "mark",

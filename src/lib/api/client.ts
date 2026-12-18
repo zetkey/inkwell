@@ -46,7 +46,7 @@ export interface Invite {
 /** `"file"` is a generic uploaded file (image, PDF, docx, video, …): its
  *  bytes are served by `files.rawUrl` / `files.downloadUrl`, it has no JSON
  *  blob, and it cannot be edited or write-shared. */
-export type FileKind = "excalidraw" | "drawio" | "notes" | "static-site" | "file";
+export type FileKind = "excalidraw" | "drawio" | "notes" | "static-site" | "dbml" | "file";
 
 /** Largest accepted generic upload (`files.uploadRaw`), in bytes.
  *  Mirrors `MAX_UPLOAD_BYTES` in `worker/services/file-blob.ts`: generic
@@ -267,7 +267,60 @@ export interface StaticSiteFileBlob {
   assets: StaticSiteAsset[];
 }
 
-export type FileBlob = ExcalidrawFileBlob | DrawioFileBlob | NotesFileBlob | StaticSiteFileBlob;
+export interface DbmlDiagramField {
+  id: string;
+  name: string;
+  type: string;
+  pk: boolean;
+  unique: boolean;
+  notNull: boolean;
+  increment: boolean;
+  note: string | null;
+  defaultValue: string | null;
+}
+export interface DbmlDiagramIndex {
+  name: string | null;
+  columns: string[];
+  unique: boolean;
+  pk: boolean;
+}
+export interface DbmlDiagramTable {
+  id: string; // stable key: schema ? `${schema}.${name}` : name (never "public" for default schema)
+  schema: string | null;
+  name: string;
+  x: number;
+  y: number;
+  fields: DbmlDiagramField[];
+  indexes: DbmlDiagramIndex[];
+  note: string | null;
+  color: string | null;
+}
+export interface DbmlDiagramRelationship {
+  id: string;
+  left: { tableId: string; fieldName: string; cardinality: string };
+  right: { tableId: string; fieldName: string; cardinality: string };
+}
+export interface DbmlDiagramEnum {
+  id: string;
+  name: string;
+  schema: string | null;
+  values: Array<{ name: string; note: string | null }>;
+}
+export interface DbmlFileBlob {
+  kind: "dbml";
+  format: "dbml-diagram-v1";
+  tables: DbmlDiagramTable[];
+  relationships: DbmlDiagramRelationship[];
+  enums: DbmlDiagramEnum[];
+  source: string;
+}
+
+export type FileBlob =
+  | ExcalidrawFileBlob
+  | DrawioFileBlob
+  | NotesFileBlob
+  | StaticSiteFileBlob
+  | DbmlFileBlob;
 
 export interface LoadedFile {
   meta: {

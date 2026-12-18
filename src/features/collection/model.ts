@@ -50,7 +50,14 @@ export interface CollectionItem {
   visitor?: { rawUrl: string | null };
 }
 
-const KNOWN_KINDS: readonly string[] = ["excalidraw", "drawio", "notes", "static-site", "file"];
+const KNOWN_KINDS: readonly string[] = [
+  "excalidraw",
+  "drawio",
+  "notes",
+  "static-site",
+  "dbml",
+  "file",
+];
 
 function normalizeKind(kind: string | null | undefined): CollectionKind {
   return KNOWN_KINDS.includes(kind ?? "") ? (kind as CollectionKind) : "excalidraw";
@@ -122,13 +129,21 @@ export function toCollectionItems(
 
 // ─── Kind filters ───────────────────────────────────────────────────────
 
-export type KindFilter = "all" | "excalidraw" | "notes" | "drawio" | "static-site" | "file";
+export type KindFilter =
+  | "all"
+  | "excalidraw"
+  | "notes"
+  | "drawio"
+  | "dbml"
+  | "static-site"
+  | "file";
 
 export const KIND_FILTERS: Array<{ id: KindFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "excalidraw", label: "Boards" },
   { id: "notes", label: "Notes" },
   { id: "drawio", label: "Diagrams" },
+  { id: "dbml", label: "DBML" },
   { id: "static-site", label: "Sites" },
   { id: "file", label: "Files" },
 ];
@@ -149,6 +164,8 @@ export function kindLabel(kind: CollectionKind): string {
       return "Diagram";
     case "static-site":
       return "Site";
+    case "dbml":
+      return "DBML";
     default:
       return "File";
   }

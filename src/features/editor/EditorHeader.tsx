@@ -393,11 +393,15 @@ function useElementWidth(ref: React.RefObject<HTMLElement | null>): number {
       setW(0);
       return;
     }
-    const ro = new ResizeObserver(() => setW(el.getBoundingClientRect().width));
+    const measure = () => {
+      const next = el.getBoundingClientRect().width;
+      setW((prev) => (prev === next ? prev : next));
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setW(el.getBoundingClientRect().width);
+    measure();
     return () => ro.disconnect();
-  });
+  }, [ref]);
   return w;
 }
 

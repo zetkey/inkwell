@@ -12,6 +12,7 @@ const LEGEND: Array<{ ext: string; kind: string }> = [
   { ext: ".excalidraw / .json", kind: "Excalidraw" },
   { ext: ".drawio / .xml", kind: "Draw.io" },
   { ext: ".md / .txt", kind: "Markdown" },
+  { ext: ".dbml", kind: "DBML" },
   { ext: ".zip / .html / folder with index.html", kind: "Static site" },
 ];
 

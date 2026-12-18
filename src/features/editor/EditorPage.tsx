@@ -56,6 +56,7 @@ import { EditorDropZone } from "./shared/EditorDropZone";
 import { notifySaved } from "./shared/saveFeedback";
 import { useWorkingCopy } from "./useWorkingCopy";
 
+const DbmlEditor = lazy(() => import("./DbmlEditor"));
 const DrawioEditor = lazy(() => import("./DrawioEditor"));
 const ExcalidrawEditor = lazy(() => import("./ExcalidrawEditor"));
 const ExcalidrawMenu = lazy(() => import("./ExcalidrawMenu"));
@@ -494,6 +495,17 @@ export function EditorPage() {
       <EditorSuspense>
         <div className="h-dvh w-full overflow-hidden bg-background">
           <MarkdownEditor key={editorKey} {...common} />
+          {overlays}
+        </div>
+      </EditorSuspense>
+    );
+  }
+
+  if (meta.kind === "dbml") {
+    return (
+      <EditorSuspense>
+        <div className="h-dvh w-full overflow-hidden bg-background">
+          <DbmlEditor key={editorKey} {...common} />
           {overlays}
         </div>
       </EditorSuspense>

@@ -35,6 +35,13 @@ const EDITOR_ROWS: Row[] = [
   { id: "ed.export", label: "Export", keys: ["mod+shift+s"] },
   { id: "ed.rename", label: "Rename file", keys: ["f2"] },
   { id: "ed.back", label: "Back to where you came from", keys: ["mod+["] },
+  { id: "ed.copy", label: "Copy selected table", keys: ["mod+c"] },
+  { id: "ed.cut", label: "Cut selected table", keys: ["mod+x"] },
+  { id: "ed.paste", label: "Paste table", keys: ["mod+v"] },
+  { id: "ed.duplicate", label: "Duplicate selected table", keys: ["mod+d"] },
+  { id: "ed.delete", label: "Delete selection", keys: ["delete", "backspace"] },
+  { id: "ed.selectAll", label: "Select all tables", keys: ["mod+a"] },
+  { id: "ed.undo", label: "Undo / redo", keys: ["mod+z", "mod+shift+z"] },
 ];
 
 export function ShortcutSheet() {

@@ -2,7 +2,7 @@
 
 import type { FileKind } from "@/lib/api/client";
 
-export type CaptureKind = Extract<FileKind, "notes" | "excalidraw" | "drawio">;
+export type CaptureKind = Extract<FileKind, "notes" | "excalidraw" | "drawio" | "dbml">;
 
 function shortDate(d = new Date()): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -16,5 +16,7 @@ export function defaultCaptureName(kind: CaptureKind): string {
       return `Untitled board · ${shortDate()}`;
     case "drawio":
       return `Untitled diagram · ${shortDate()}`;
+    case "dbml":
+      return `Untitled DBML diagram · ${shortDate()}`;
   }
 }

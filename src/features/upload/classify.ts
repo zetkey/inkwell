@@ -28,6 +28,9 @@ export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
  *  `services/file-blob.ts`, streamed): the limit for files stored as
  *  kind `file`. */
 export const MAX_RAW_FILE_BYTES = MAX_FILE_UPLOAD_BYTES;
+/** Mirrors `MAX_FILE_BYTES` in `worker/services/file-blob.ts`: JSON blob
+ *  PUTs (e.g. DBML diagrams) are capped at 4 MiB. */
+export const MAX_BLOB_UPLOAD_BYTES = 4 * 1024 * 1024;
 /** Mirrors `MAX_SITE_TOTAL_BYTES` (a .zip or a whole directory site). */
 export const MAX_SITE_TOTAL_BYTES = 25 * 1024 * 1024;
 /** Mirrors `MAX_SITE_ASSET_COUNT`. */
@@ -49,6 +52,7 @@ export function classifyName(filename: string): NameClass {
   if (n.endsWith(".json")) return { kind: "excalidraw", sniff: "excalidraw-json" };
   if (n.endsWith(".drawio")) return { kind: "drawio" };
   if (n.endsWith(".xml")) return { kind: "drawio", sniff: "drawio-xml" };
+  if (n.endsWith(".dbml")) return { kind: "dbml" };
   if (n.endsWith(".md") || n.endsWith(".markdown") || n.endsWith(".txt")) return { kind: "notes" };
   if (n.endsWith(".zip")) return { kind: "static-site", site: "zip" };
   if (n.endsWith(".html") || n.endsWith(".htm")) return { kind: "static-site", site: "html" };
@@ -140,7 +144,12 @@ function planSingle(
   });
   if (!cls.kind) return generic();
   if (cls.sniff && sniffed(entry) === false) return generic();
-  const limit = cls.site === "zip" ? MAX_SITE_TOTAL_BYTES : MAX_UPLOAD_BYTES;
+  const limit =
+    cls.site === "zip"
+      ? MAX_SITE_TOTAL_BYTES
+      : cls.kind === "dbml"
+        ? MAX_BLOB_UPLOAD_BYTES
+        : MAX_UPLOAD_BYTES;
   // Too big to convert (editors cap at 25 MB): keep the bytes as a file.
   if (entry.file.size > limit) return generic();
   return {

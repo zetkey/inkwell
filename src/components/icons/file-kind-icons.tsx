@@ -19,6 +19,7 @@ import type { FileKind } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import {
   type BrandLogoVariant,
+  DbmlLogo,
   DrawioLogo,
   ExcalidrawLogo,
   MarkdownLogo,
@@ -44,6 +45,7 @@ export function FileKindGlyph({
   if (kind === "drawio") return <DrawioLogo variant={variant} className={className} />;
   if (kind === "notes") return <MarkdownLogo variant={variant} className={className} />;
   if (kind === "static-site") return <StaticSiteLogo variant={variant} className={className} />;
+  if (kind === "dbml") return <DbmlLogo variant={variant} className={className} />;
   if (kind === "file")
     return (
       <HugeiconsIcon
@@ -63,6 +65,8 @@ export function fileKindLabel(kind: FileKind): string {
       return "Markdown file";
     case "static-site":
       return "static site";
+    case "dbml":
+      return "DBML diagram";
     case "file":
       return "file";
     default:
@@ -85,6 +89,8 @@ export function downloadLabelForKind(kind: FileKind): string {
       return "Download .md";
     case "static-site":
       return "Download .zip";
+    case "dbml":
+      return "Download .dbml";
     case "file":
       return "Download";
     default:

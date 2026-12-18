@@ -42,21 +42,18 @@ Inkwell does at its core. This fork ships that app plus:
   guards, and no re-seed after our own save.
 - **Excalidraw parity**: canvas background, search and clear-canvas menu
   items, with the paper tint applied only to the default background.
+- **DBML diagram editor**: a fifth file kind with a React Flow canvas
+  (tables, fields, relationships, enums), a DBML source editor, a live
+  side-by-side Split view, inspector editing, relationship column-type
+  validation (e.g. `int`/`integer` compatible, `integer`/`text` rejected),
+  diagram keyboard shortcuts (copy/cut/paste/duplicate, delete, select all,
+  undo/redo), `.dbml` import/export, and shared read/write links.
 - **draw.io** loads correctly again: the iframe keeps the same-origin sandbox
   its resource XHRs require.
-- **Tooling and UI**: the TypeScript 7 Go compiler (`tsgo`), upgraded
-  dependencies, and the redesigned explorer/editor shell.
+- **Tooling**: the TypeScript 7 Go compiler (`tsgo`) and upgraded
+  dependencies.
 - **Audit hardening**: D1 parameter chunking, R2 rollback snapshots,
   JSON/upload caps, and route-level tests.
-
-### Upstream credit
-
-The explorer/editor redesign this fork builds on comes from
-[PR #46 — “UI redesign: new design system, shell, pages and editors”](https://github.com/ThilinaTLM/inkwell/pull/46)
-by [ThilinaTLM](https://github.com/ThilinaTLM). Upstream
-[Inkwell](https://github.com/ThilinaTLM/inkwell) remains the original project;
-this fork only adds the collaboration, upload, static-site, sharing and
-reliability work listed above.
 
 ## Why this exists
 
@@ -87,11 +84,13 @@ Features at a glance:
 - **Duplicate** files and whole folders (including R2 blobs, thumbnails and
   static-site assets)
 - **Uploads for every file kind**: drop files or folders from the desktop, or
-  use Upload / `U`. `.excalidraw`, `.drawio`/`.xml`, Markdown/text (preserved
-  as Markdown) and `.zip`/HTML bundles (Static sites) are supported, with
-  conflict handling (keep both / replace / skip) and an upload tray.
+  use Upload / `U`. `.excalidraw`, `.drawio`/`.xml`, `.dbml`, Markdown/text
+  (preserved as Markdown) and `.zip`/HTML bundles (Static sites) are
+  supported, with conflict handling (keep both / replace / skip) and an upload
+  tray.
 - Multi-file dashboard with **folders** (nested, per-user) and **tags**
-- Four equal-priority file kinds today: Excalidraw, draw.io, **Markdown** via
+- Five equal-priority file kinds today: Excalidraw, draw.io, **DBML diagrams**
+  (React Flow canvas + DBML source), **Markdown** via
   [CodeMirror](https://codemirror.net/) with GFM, Mermaid and TeX previews,
   and **Static sites** for publishing uploaded HTML/CSS/JS bundles
 - **Share links** for individual files or whole folder subtrees, read or
@@ -147,9 +146,14 @@ Key choices:
   refs per request; each request runs as one D1 batch), plus
   `GET`/`DELETE /api/trash`.
 - **Uploads use the existing endpoints.** Files are classified in the
-  browser. Excalidraw goes through `/api/files/import`; draw.io and Markdown
-  are created and then saved; static sites use the assets/zip endpoints.
+  browser. Excalidraw goes through `/api/files/import`; draw.io, Markdown and
+  DBML are created and then saved; static sites use the assets/zip endpoints.
   There is no dedicated upload endpoint.
+- **DBML diagrams are stored as a structured blob plus source.** The blob
+  holds tables, fields, relationships and enums for the React Flow canvas;
+  `source` keeps the DBML text for the source editor. Diagram edits serialize
+  the model back to DBML, source edits parse into the model, and downloads
+  export `.dbml` as `text/plain`.
 - **Front end:** a single command registry (`src/lib/commands/`) drives the
   keyboard shortcuts, context menus, the command palette and the shortcut
   sheet. Item operations are implemented once, in
@@ -311,8 +315,8 @@ comfortably, and R2 has no egress fees.
   CPU cost stays bounded).
 - **Real-time collaboration is Excalidraw-only.** Owner editors and share
   links in `Live` mode join a Durable Object room per file (free-plan
-  quota); notes, draw.io and static-site editors stay single-writer, where
-  a `version` check catches the common concurrent-save case.
+  quota); notes, draw.io, DBML and static-site editors stay single-writer,
+  where a `version` check catches the common concurrent-save case.
 - **Collab frames are capped at 4 MiB each.** Scenes over the snapshot
   budget (3 MiB) travel as batched `elements` frames, inline images ride
   only when they fit one frame, and an element too large for a single

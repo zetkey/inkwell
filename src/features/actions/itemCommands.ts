@@ -103,6 +103,7 @@ function go(to: string) {
 const KIND_ITEMS: Array<{ kind: FileKind; label: string }> = [
   { kind: "excalidraw", label: "New Excalidraw drawing" },
   { kind: "drawio", label: "New Draw.io diagram" },
+  { kind: "dbml", label: "New DBML diagram" },
   { kind: "notes", label: "New Markdown file" },
   { kind: "static-site", label: "New static site" },
 ];
@@ -196,6 +197,7 @@ export const BACKGROUND_MENU_IDS = [
 export const NEW_MENU_IDS = [
   "file.new.excalidraw",
   "file.new.drawio",
+  "file.new.dbml",
   "file.new.notes",
   "file.new.static-site",
   "-",

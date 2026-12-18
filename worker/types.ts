@@ -129,7 +129,7 @@ export type FolderRow = InferSelectModel<typeof t.folders>;
 // Compact preview info for a single file inside a folder. Used by
 // `FolderCard` to render thumbnails between the folds. Carries only
 // what the card needs — not the full FileMeta.
-export type FileKind = "excalidraw" | "drawio" | "notes" | "static-site" | "file";
+export type FileKind = "excalidraw" | "drawio" | "notes" | "static-site" | "dbml" | "file";
 
 /** Coerce arbitrary user input to a known FileKind. `"file"` (generic
  *  uploaded bytes) is recognised here so callers can tell it apart and
@@ -142,6 +142,7 @@ export function normalizeFileKind(input: unknown): FileKind {
   if (input === "drawio") return "drawio";
   if (input === "notes") return "notes";
   if (input === "static-site") return "static-site";
+  if (input === "dbml") return "dbml";
   if (input === "file") return "file";
   return "excalidraw";
 }
@@ -379,7 +380,60 @@ export interface StaticSiteFileBlob {
   assets: StaticSiteAsset[];
 }
 
-export type FileBlob = ExcalidrawFileBlob | DrawioFileBlob | NotesFileBlob | StaticSiteFileBlob;
+export interface DbmlDiagramField {
+  id: string;
+  name: string;
+  type: string;
+  pk: boolean;
+  unique: boolean;
+  notNull: boolean;
+  increment: boolean;
+  note: string | null;
+  defaultValue: string | null;
+}
+export interface DbmlDiagramIndex {
+  name: string | null;
+  columns: string[];
+  unique: boolean;
+  pk: boolean;
+}
+export interface DbmlDiagramTable {
+  id: string; // stable key: schema ? `${schema}.${name}` : name (never "public" for default schema)
+  schema: string | null;
+  name: string;
+  x: number;
+  y: number;
+  fields: DbmlDiagramField[];
+  indexes: DbmlDiagramIndex[];
+  note: string | null;
+  color: string | null;
+}
+export interface DbmlDiagramRelationship {
+  id: string;
+  left: { tableId: string; fieldName: string; cardinality: string };
+  right: { tableId: string; fieldName: string; cardinality: string };
+}
+export interface DbmlDiagramEnum {
+  id: string;
+  name: string;
+  schema: string | null;
+  values: Array<{ name: string; note: string | null }>;
+}
+export interface DbmlFileBlob {
+  kind: "dbml";
+  format: "dbml-diagram-v1";
+  tables: DbmlDiagramTable[];
+  relationships: DbmlDiagramRelationship[];
+  enums: DbmlDiagramEnum[];
+  source: string;
+}
+
+export type FileBlob =
+  | ExcalidrawFileBlob
+  | DrawioFileBlob
+  | NotesFileBlob
+  | StaticSiteFileBlob
+  | DbmlFileBlob;
 
 // ─── Shares (polymorphic) ────────────────────────────────────────────
 // read   = view only
@@ -443,6 +497,81 @@ export function isShareActive(r: ShareRow, nowMs: number): boolean {
 /** Shape guard for a stored static-site manifest. Lives here (not in the
  *  static-site service) so the response layer can narrow without importing
  *  a service. */
+export function isDbmlBlob(blob: unknown): blob is DbmlFileBlob {
+  if (!blob || typeof blob !== "object") return false;
+  const b = blob as Record<string, unknown>;
+  if (b.kind !== "dbml" || b.format !== "dbml-diagram-v1") return false;
+  if (typeof b.source !== "string") return false;
+  if (!Array.isArray(b.tables) || !Array.isArray(b.relationships) || !Array.isArray(b.enums)) {
+    return false;
+  }
+  const isNullableString = (v: unknown) => v === null || typeof v === "string";
+  for (const t of b.tables) {
+    if (!t || typeof t !== "object") return false;
+    const r = t as Record<string, unknown>;
+    if (typeof r.id !== "string" || typeof r.name !== "string") return false;
+    if (!isNullableString(r.schema)) return false;
+    if (typeof r.x !== "number" || !Number.isFinite(r.x)) return false;
+    if (typeof r.y !== "number" || !Number.isFinite(r.y)) return false;
+    if (!isNullableString(r.note) || !isNullableString(r.color)) return false;
+    if (!Array.isArray(r.fields) || !Array.isArray(r.indexes)) return false;
+    for (const f of r.fields) {
+      if (!f || typeof f !== "object") return false;
+      const fr = f as Record<string, unknown>;
+      if (typeof fr.id !== "string" || typeof fr.name !== "string" || typeof fr.type !== "string") {
+        return false;
+      }
+      if (
+        typeof fr.pk !== "boolean" ||
+        typeof fr.unique !== "boolean" ||
+        typeof fr.notNull !== "boolean" ||
+        typeof fr.increment !== "boolean"
+      ) {
+        return false;
+      }
+      if (!isNullableString(fr.note) || !isNullableString(fr.defaultValue)) return false;
+    }
+    for (const ix of r.indexes) {
+      if (!ix || typeof ix !== "object") return false;
+      const ir = ix as Record<string, unknown>;
+      if (!isNullableString(ir.name)) return false;
+      if (!Array.isArray(ir.columns) || !ir.columns.every((c) => typeof c === "string")) {
+        return false;
+      }
+      if (typeof ir.unique !== "boolean" || typeof ir.pk !== "boolean") return false;
+    }
+  }
+  for (const rel of b.relationships) {
+    if (!rel || typeof rel !== "object") return false;
+    const r = rel as Record<string, unknown>;
+    if (typeof r.id !== "string") return false;
+    for (const end of [r.left, r.right]) {
+      if (!end || typeof end !== "object") return false;
+      const e = end as Record<string, unknown>;
+      if (
+        typeof e.tableId !== "string" ||
+        typeof e.fieldName !== "string" ||
+        typeof e.cardinality !== "string"
+      ) {
+        return false;
+      }
+    }
+  }
+  for (const en of b.enums) {
+    if (!en || typeof en !== "object") return false;
+    const er = en as Record<string, unknown>;
+    if (typeof er.id !== "string" || typeof er.name !== "string") return false;
+    if (!isNullableString(er.schema)) return false;
+    if (!Array.isArray(er.values)) return false;
+    for (const v of er.values) {
+      if (!v || typeof v !== "object") return false;
+      const vr = v as Record<string, unknown>;
+      if (typeof vr.name !== "string" || !isNullableString(vr.note)) return false;
+    }
+  }
+  return true;
+}
+
 export function isStaticSiteBlob(blob: unknown): blob is StaticSiteFileBlob {
   if (!blob || typeof blob !== "object") return false;
   const o = blob as { kind?: unknown; entry?: unknown; assets?: unknown };

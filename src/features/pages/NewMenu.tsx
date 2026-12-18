@@ -74,6 +74,7 @@ export function NewMenu({
         <KindRow kind="notes" label="Note" />
         <KindRow kind="excalidraw" label="Whiteboard" />
         <KindRow kind="drawio" label="Diagram" />
+        <KindRow kind="dbml" label="DBML diagram" />
         <KindRow kind="static-site" label="HTML site" />
         <DropdownMenuSeparator />
         <Row id="file.newFolder" label="Folder" icon={FolderAddIcon} />

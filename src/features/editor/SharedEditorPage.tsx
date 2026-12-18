@@ -28,6 +28,7 @@ import { FileViewer } from "./FileViewer";
 import { SharedStaticSitePreviewRedirect } from "./StaticSitePreviewRedirect";
 import { useWorkingCopy } from "./useWorkingCopy";
 
+const DbmlEditor = lazy(() => import("@/features/editor/DbmlEditor"));
 const DrawioEditor = lazy(() => import("@/features/editor/DrawioEditor"));
 const ExcalidrawEditor = lazy(() => import("@/features/editor/ExcalidrawEditor"));
 const ExcalidrawMenu = lazy(() => import("@/features/editor/ExcalidrawMenu"));
@@ -260,6 +261,16 @@ export function SharedEditorPage({ preloaded }: SharedEditorProps = {}) {
       <EditorSuspense>
         <div className="h-dvh w-full overflow-hidden bg-background">
           <MarkdownEditor key={editorKey} {...common} />
+        </div>
+      </EditorSuspense>
+    );
+  }
+
+  if (loaded.meta.kind === "dbml") {
+    return (
+      <EditorSuspense>
+        <div className="h-dvh w-full overflow-hidden bg-background">
+          <DbmlEditor key={editorKey} {...common} />
         </div>
       </EditorSuspense>
     );

@@ -81,6 +81,34 @@ describe("streamFileResponse downloads", () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "invalid excalidraw blob" });
   });
+
+  it("downloads DBML blobs as raw source text", async () => {
+    const stored = JSON.stringify({
+      kind: "dbml",
+      format: "dbml-diagram-v1",
+      tables: [],
+      relationships: [],
+      enums: [],
+      source: 'Table "users" {\n  id integer [pk]\n}\n',
+    });
+    const res = await streamFileResponse(envWith(stored), row({ kind: "dbml", name: "Schema" }), {
+      download: true,
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toContain('filename="Schema.dbml"');
+    expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
+    expect(await res.text()).toBe('Table "users" {\n  id integer [pk]\n}\n');
+  });
+
+  it("returns 500 for a malformed DBML blob on download", async () => {
+    const res = await streamFileResponse(
+      envWith(JSON.stringify({ kind: "dbml", source: 42 })),
+      row({ kind: "dbml", name: "Schema" }),
+      { download: true },
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "invalid DBML blob" });
+  });
 });
 
 // Static-site downloads fan-out R2 reads into a store-only ZIP. The R2

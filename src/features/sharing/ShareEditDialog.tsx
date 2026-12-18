@@ -100,6 +100,7 @@ export function ShareEditDialog({
               value={locked ? "read" : permission}
               onChange={setPermission}
               lockedToRead={locked}
+              collabDisabled={share.targetType === "file" && targetKind !== "excalidraw"}
             />
           </div>
           <span className="pt-1.5 text-xs text-muted-foreground">Expires</span>

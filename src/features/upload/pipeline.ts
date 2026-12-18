@@ -2,7 +2,8 @@
 // write, thumbnail. The queue drives these; every function here is a
 // thin composition of the API endpoints (`files.uploadRaw` for generic files).
 
-import type { FileKind, FileMeta } from "@/lib/api/client";
+import type { ParsedDbml } from "@/features/dbml/parse";
+import type { DbmlFileBlob, FileKind, FileMeta } from "@/lib/api/client";
 import { files as filesApi, staticSites } from "@/lib/api/client";
 import {
   type ExcalidrawScene,
@@ -18,6 +19,7 @@ export type Prepared =
   | { kind: "excalidraw"; file: File; scene: ExcalidrawScene }
   | { kind: "drawio"; xml: string }
   | { kind: "notes"; source: string }
+  | { kind: "dbml"; blob: DbmlFileBlob }
   | { kind: "static-site"; zip: Blob }
   | { kind: "file"; file: File };
 
@@ -45,6 +47,21 @@ export async function prepareJob(job: PlannedJob): Promise<Prepared> {
     }
     case "notes":
       return { kind, source: normalizeMarkdownSource(await first.text()) };
+    case "dbml": {
+      const source = await first.text();
+      const { parseDbmlToDiagram: parseDbml } = await import("@/features/dbml/parse");
+      let parsed: ParsedDbml;
+      try {
+        parsed = parseDbml(source);
+      } catch (err) {
+        throw new UploadError(err instanceof Error ? err.message : "Invalid DBML");
+      }
+      const blob: DbmlFileBlob = { kind: "dbml", format: "dbml-diagram-v1", ...parsed };
+      if (new TextEncoder().encode(JSON.stringify(blob)).byteLength > 4 * 1024 * 1024) {
+        throw new UploadError("DBML diagram exceeds the 4 MiB limit");
+      }
+      return { kind, blob };
+    }
     case "file":
       return { kind, file: first };
     case "static-site": {
@@ -126,6 +143,8 @@ export async function writeContent(
         format: "markdown-v1",
         source: prepared.source,
       });
+    case "dbml":
+      return filesApi.save(target.id, target.version, prepared.blob);
     case "static-site":
       return (await staticSites.uploadZip(target.id, prepared.zip, target.version)).meta;
     case "file":

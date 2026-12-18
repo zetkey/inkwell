@@ -108,7 +108,7 @@ function nav(to: string, opts?: { replace?: boolean }) {
 }
 
 export function defaultNameForKind(kind: FileKind): string {
-  if (kind === "notes" || kind === "excalidraw" || kind === "drawio") {
+  if (kind === "notes" || kind === "excalidraw" || kind === "drawio" || kind === "dbml") {
     return defaultCaptureName(kind);
   }
   return kind === "static-site" ? "Untitled site" : "Untitled file";
